@@ -1,0 +1,75 @@
+B1 · наряд-заказы скважины 5 (ix_work_order_well)
+Bitmap Heap Scan on work_order  (cost=4.36..33.38 rows=10 width=80) (actual time=0.017..0.028 rows=10 loops=1)
+  Recheck Cond: (well_id = 5)
+  Heap Blocks: exact=10
+  Buffers: shared hit=12
+  ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.011..0.011 rows=10 loops=1)
+        Index Cond: (well_id = 5)
+        Buffers: shared hit=2
+Planning Time: 0.053 ms
+Execution Time: 0.043 ms
+
+B2 · рейсы прибора 1 (ix_assignment_tool_run)
+Index Only Scan using ix_assignment_tool_run on tool_assignment  (cost=0.28..6.10 rows=104 width=4) (actual time=0.018..0.026 rows=104 loops=1)
+  Index Cond: (tool_id = 1)
+  Heap Fetches: 0
+  Buffers: shared hit=3
+Planning Time: 0.050 ms
+Execution Time: 0.040 ms
+
+B3 · проблемные рейсы за 08-14 июня 2025 (ix_run_defect_started)
+Index Scan using ix_run_defect_started on logging_run  (cost=0.15..8.17 rows=1 width=65) (actual time=0.011..0.014 rows=3 loops=1)
+  Index Cond: ((started_at >= '2025-06-08 00:00:00+05'::timestamp with time zone) AND (started_at < '2025-06-15 00:00:00+05'::timestamp with time zone))
+  Buffers: shared hit=4
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.094 ms
+Execution Time: 0.023 ms
+
+B4 · приборы в рейсах с прихватом или отказом, расширенный Б5 (GIN)
+Sort  (cost=106.57..106.58 rows=6 width=22) (actual time=0.608..0.610 rows=24 loops=1)
+  Sort Key: (count(*)) DESC
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=371
+  ->  GroupAggregate  (cost=106.23..106.49 rows=6 width=22) (actual time=0.563..0.603 rows=24 loops=1)
+        Group Key: t.tool_model, t.serial_no
+        Buffers: shared hit=371
+        ->  Sort  (cost=106.23..106.28 rows=20 width=14) (actual time=0.559..0.570 rows=306 loops=1)
+              Sort Key: t.tool_model, t.serial_no
+              Sort Method: quicksort  Memory: 42kB
+              Buffers: shared hit=371
+              ->  Hash Join  (cost=13.90..105.80 rows=20 width=14) (actual time=0.074..0.438 rows=306 loops=1)
+                    Hash Cond: (ta.tool_id = t.tool_id)
+                    Buffers: shared hit=371
+                    ->  Nested Loop  (cost=12.36..104.19 rows=20 width=4) (actual time=0.059..0.367 rows=306 loops=1)
+                          Buffers: shared hit=370
+                          ->  Bitmap Heap Scan on logging_run r  (cost=12.07..68.82 rows=10 width=4) (actual time=0.037..0.102 rows=149 loops=1)
+                                Recheck Cond: (to_tsvector('russian'::regconfig, qc_note) @@ '''прихват'' | ''отказ'''::tsquery)
+                                Heap Blocks: exact=66
+                                Buffers: shared hit=71
+                                ->  Bitmap Index Scan on ix_run_qc_note_gin  (cost=0.00..12.07 rows=25 width=0) (actual time=0.028..0.029 rows=149 loops=1)
+                                      Index Cond: (to_tsvector('russian'::regconfig, qc_note) @@ '''прихват'' | ''отказ'''::tsquery)
+                                      Buffers: shared hit=5
+                          ->  Index Only Scan using pk_tool_assignment on tool_assignment ta  (cost=0.28..3.52 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=149)
+                                Index Cond: (run_id = r.run_id)
+                                Heap Fetches: 0
+                                Buffers: shared hit=299
+                    ->  Hash  (cost=1.24..1.24 rows=24 width=18) (actual time=0.011..0.011 rows=24 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on logging_tool t  (cost=0.00..1.24 rows=24 width=18) (actual time=0.004..0.006 rows=24 loops=1)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=32
+Planning Time: 0.389 ms
+Execution Time: 0.643 ms
+
+B5 · все рейсы за июнь 2025 (ix_run_started_brin)
+Seq Scan on logging_run  (cost=0.00..104.68 rows=67 width=29) (actual time=0.010..0.256 rows=58 loops=1)
+  Filter: ((started_at >= '2025-06-01 00:00:00+05'::timestamp with time zone) AND (started_at < '2025-07-01 00:00:00+05'::timestamp with time zone))
+  Rows Removed by Filter: 2454
+  Buffers: shared hit=67
+Planning:
+  Buffers: shared hit=1
+Planning Time: 0.072 ms
+Execution Time: 0.269 ms

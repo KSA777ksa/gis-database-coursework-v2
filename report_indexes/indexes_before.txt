@@ -1,0 +1,66 @@
+B1 · наряд-заказы скважины 5 (ix_work_order_well)
+Seq Scan on work_order  (cost=0.00..101.00 rows=10 width=80) (actual time=0.028..0.147 rows=10 loops=1)
+  Filter: (well_id = 5)
+  Rows Removed by Filter: 2230
+  Buffers: shared hit=73
+Planning Time: 0.044 ms
+Execution Time: 0.157 ms
+
+B2 · рейсы прибора 1 (ix_assignment_tool_run)
+Seq Scan on tool_assignment  (cost=0.00..94.80 rows=104 width=4) (actual time=0.010..0.198 rows=104 loops=1)
+  Filter: (tool_id = 1)
+  Rows Removed by Filter: 4920
+  Buffers: shared hit=32
+Planning Time: 0.096 ms
+Execution Time: 0.219 ms
+
+B3 · проблемные рейсы за 08-14 июня 2025 (ix_run_defect_started)
+Seq Scan on logging_run  (cost=0.00..110.96 rows=1 width=65) (actual time=0.038..0.316 rows=3 loops=1)
+  Filter: (((run_status)::text = ANY ('{Брак,"Принят частично"}'::text[])) AND (started_at >= '2025-06-08 00:00:00+05'::timestamp with time zone) AND (started_at < '2025-06-15 00:00:00+05'::timestamp with time zone))
+  Rows Removed by Filter: 2509
+  Buffers: shared hit=67
+Planning Time: 0.059 ms
+Execution Time: 0.324 ms
+
+B4 · приборы в рейсах с прихватом или отказом, расширенный Б5 (GIN)
+Sort  (cost=770.71..770.73 rows=6 width=22) (actual time=6.701..6.703 rows=24 loops=1)
+  Sort Key: (count(*)) DESC
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=367
+  ->  GroupAggregate  (cost=770.38..770.64 rows=6 width=22) (actual time=6.651..6.691 rows=24 loops=1)
+        Group Key: t.tool_model, t.serial_no
+        Buffers: shared hit=367
+        ->  Sort  (cost=770.38..770.43 rows=20 width=14) (actual time=6.645..6.656 rows=306 loops=1)
+              Sort Key: t.tool_model, t.serial_no
+              Sort Method: quicksort  Memory: 42kB
+              Buffers: shared hit=367
+              ->  Nested Loop  (cost=0.28..769.94 rows=20 width=14) (actual time=0.098..6.504 rows=306 loops=1)
+                    Join Filter: (ta.tool_id = t.tool_id)
+                    Rows Removed by Join Filter: 3567
+                    Buffers: shared hit=367
+                    ->  Nested Loop  (cost=0.28..761.78 rows=20 width=4) (actual time=0.085..6.148 rows=306 loops=1)
+                          Buffers: shared hit=366
+                          ->  Seq Scan on logging_run r  (cost=0.00..726.40 rows=10 width=4) (actual time=0.081..5.933 rows=149 loops=1)
+                                Filter: ((qc_note IS NOT NULL) AND (to_tsvector('russian'::regconfig, qc_note) @@ '''прихват'' | ''отказ'''::tsquery))
+                                Rows Removed by Filter: 2363
+                                Buffers: shared hit=67
+                          ->  Index Only Scan using pk_tool_assignment on tool_assignment ta  (cost=0.28..3.52 rows=2 width=8) (actual time=0.001..0.001 rows=2 loops=149)
+                                Index Cond: (run_id = r.run_id)
+                                Heap Fetches: 0
+                                Buffers: shared hit=299
+                    ->  Materialize  (cost=0.00..1.36 rows=24 width=18) (actual time=0.000..0.000 rows=13 loops=306)
+                          Buffers: shared hit=1
+                          ->  Seq Scan on logging_tool t  (cost=0.00..1.24 rows=24 width=18) (actual time=0.002..0.004 rows=24 loops=1)
+                                Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=31
+Planning Time: 0.293 ms
+Execution Time: 6.731 ms
+
+B5 · все рейсы за июнь 2025 (ix_run_started_brin)
+Seq Scan on logging_run  (cost=0.00..104.68 rows=67 width=29) (actual time=0.011..0.236 rows=58 loops=1)
+  Filter: ((started_at >= '2025-06-01 00:00:00+05'::timestamp with time zone) AND (started_at < '2025-07-01 00:00:00+05'::timestamp with time zone))
+  Rows Removed by Filter: 2454
+  Buffers: shared hit=67
+Planning Time: 0.051 ms
+Execution Time: 0.249 ms

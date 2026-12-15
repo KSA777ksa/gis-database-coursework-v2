@@ -1,0 +1,57 @@
+М1 · пользовательские индексы: размер и использование
+index_name            |size  |idx_scan|idx_tup_read|idx_tup_fetch|
+----------------------+------+--------+------------+-------------+
+ix_assignment_tool_run|128 kB|       2|         208|            0|
+ix_work_order_well    |40 kB |       2|          20|            0|
+ix_run_qc_note_gin    |32 kB |       2|         298|            0|
+ix_run_started_brin   |24 kB |       0|           0|            0|
+ix_run_defect_started |16 kB |       2|           6|            6|
+
+М2 · размеры таблиц и счётчики сканирований
+relname        |heap      |indexes|total |seq_scan|idx_scan|
+---------------+----------+-------+------+--------+--------+
+run_curve      |656 kB    |304 kB |992 kB|       0|       0|
+work_order     |584 kB    |312 kB |928 kB|       0|       2|
+logging_run    |536 kB    |264 kB |840 kB|       2|      12|
+ordered_method |400 kB    |264 kB |696 kB|       0|       0|
+tool_assignment|256 kB    |256 kB |544 kB|       0|     308|
+well           |32 kB     |32 kB  |88 kB |       0|       0|
+field          |8192 bytes|48 kB  |56 kB |       0|       0|
+contractor     |8192 bytes|48 kB  |56 kB |       0|       0|
+logging_method |8192 bytes|32 kB  |40 kB |       0|       0|
+logging_tool   |8192 bytes|32 kB  |40 kB |       2|       4|
+crew           |8192 bytes|32 kB  |40 kB |       0|       0|
+
+М3 · страницы и строки (обоснование BRIN)
+relname        |relpages|approx_rows|
+---------------+--------+-----------+
+run_curve      |      82|       8606|
+work_order     |      73|       2240|
+logging_run    |      67|       2512|
+ordered_method |      50|       7840|
+tool_assignment|      32|       5024|
+well           |       4|        250|
+crew           |       1|          8|
+contractor     |       1|          4|
+logging_tool   |       1|         24|
+field          |       1|          5|
+logging_method |       1|          8|
+
+М4 · селективность предикатов бенчмарка
+probe                        |rows|pct  |
+-----------------------------+----+-----+
+B1 work_order well_id=5      |  10|0.446|
+B2 tool_assignment tool_id=1 | 104|2.070|
+B3 logging_run брак за неделю|   3|0.119|
+B4 logging_run прихват/отказ | 149|5.932|
+B5 logging_run июнь 2025     |  58|2.309|
+
+М5 · доля строк в частичных индексах
+rows_in_partial_btree|rows_in_partial_gin|rows_total|
+---------------------+-------------------+----------+
+                  295|                968|      2512|
+
+М6 · физическая упорядоченность по времени (для BRIN)
+corr_run_started|
+----------------+
+          0.0208|

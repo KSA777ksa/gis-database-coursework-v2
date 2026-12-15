@@ -1,0 +1,202 @@
+Nested Loop  (cost=0.00..96157.07 rows=68 width=89) (actual time=0.291..13.187 rows=71 loops=1)
+  Join Filter: (x.field_id = f.field_id)
+  Rows Removed by Join Filter: 49
+  Buffers: shared hit=31327
+  ->  Seq Scan on well x  (cost=0.00..81393.88 rows=68 width=13) (actual time=0.214..10.703 rows=71 loops=1)
+        Filter: (((well_status)::text = 'Действующая'::text) AND (((SubPlan 3) IS NULL) OR (((SubPlan 4))::text = 'Брак'::text) OR (('2026-12-15'::date - (SubPlan 5)) > 730)))
+        Rows Removed by Filter: 179
+        Buffers: shared hit=25216
+        SubPlan 3
+          ->  Aggregate  (cost=108.50..108.51 rows=1 width=4) (actual time=0.020..0.020 rows=1 loops=199)
+                Buffers: shared hit=8546
+                ->  Nested Loop  (cost=4.64..108.48 rows=10 width=4) (actual time=0.004..0.019 rows=10 loops=199)
+                      Buffers: shared hit=8546
+                      ->  Bitmap Heap Scan on work_order o_2  (cost=4.36..33.38 rows=10 width=4) (actual time=0.002..0.006 rows=10 loops=199)
+                            Recheck Cond: (well_id = x.well_id)
+                            Heap Blocks: exact=1990
+                            Buffers: shared hit=2388
+                            ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.001..0.001 rows=10 loops=199)
+                                  Index Cond: (well_id = x.well_id)
+                                  Buffers: shared hit=398
+                      ->  Index Scan using uq_run_no on logging_run r_2  (cost=0.28..7.50 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=1990)
+                            Index Cond: (order_id = o_2.order_id)
+                            Filter: ((run_status)::text = 'Принят'::text)
+                            Rows Removed by Filter: 0
+                            Buffers: shared hit=6158
+        SubPlan 4
+          ->  Limit  (cost=108.51..108.51 rows=1 width=21) (actual time=0.017..0.017 rows=1 loops=197)
+                Buffers: shared hit=8465
+                ->  Sort  (cost=108.51..108.54 rows=11 width=21) (actual time=0.017..0.017 rows=1 loops=197)
+                      Sort Key: r_3.started_at DESC
+                      Sort Method: top-N heapsort  Memory: 25kB
+                      Buffers: shared hit=8465
+                      ->  Nested Loop  (cost=4.64..108.45 rows=11 width=21) (actual time=0.003..0.015 rows=11 loops=197)
+                            Buffers: shared hit=8462
+                            ->  Bitmap Heap Scan on work_order o_3  (cost=4.36..33.38 rows=10 width=4) (actual time=0.002..0.004 rows=10 loops=197)
+                                  Recheck Cond: (well_id = x.well_id)
+                                  Heap Blocks: exact=1970
+                                  Buffers: shared hit=2364
+                                  ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.001..0.001 rows=10 loops=197)
+                                        Index Cond: (well_id = x.well_id)
+                                        Buffers: shared hit=394
+                            ->  Index Scan using uq_run_no on logging_run r_3  (cost=0.28..7.50 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=1970)
+                                  Index Cond: (order_id = o_3.order_id)
+                                  Buffers: shared hit=6098
+        SubPlan 5
+          ->  Aggregate  (cost=108.50..108.51 rows=1 width=4) (actual time=0.016..0.016 rows=1 loops=191)
+                Buffers: shared hit=8201
+                ->  Nested Loop  (cost=4.64..108.48 rows=10 width=4) (actual time=0.003..0.015 rows=10 loops=191)
+                      Buffers: shared hit=8201
+                      ->  Bitmap Heap Scan on work_order o_4  (cost=4.36..33.38 rows=10 width=4) (actual time=0.002..0.004 rows=10 loops=191)
+                            Recheck Cond: (well_id = x.well_id)
+                            Heap Blocks: exact=1910
+                            Buffers: shared hit=2292
+                            ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.001..0.001 rows=10 loops=191)
+                                  Index Cond: (well_id = x.well_id)
+                                  Buffers: shared hit=382
+                      ->  Index Scan using uq_run_no on logging_run r_4  (cost=0.28..7.50 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=1910)
+                            Index Cond: (order_id = o_4.order_id)
+                            Filter: ((run_status)::text = 'Принят'::text)
+                            Rows Removed by Filter: 0
+                            Buffers: shared hit=5909
+  ->  Materialize  (cost=0.00..1.07 rows=5 width=30) (actual time=0.000..0.000 rows=2 loops=71)
+        Buffers: shared hit=1
+        ->  Seq Scan on field f  (cost=0.00..1.05 rows=5 width=30) (actual time=0.002..0.004 rows=5 loops=1)
+              Buffers: shared hit=1
+  SubPlan 1
+    ->  Aggregate  (cost=108.50..108.51 rows=1 width=4) (actual time=0.016..0.016 rows=1 loops=71)
+          Buffers: shared hit=3055
+          ->  Nested Loop  (cost=4.64..108.48 rows=10 width=4) (actual time=0.004..0.015 rows=10 loops=71)
+                Buffers: shared hit=3055
+                ->  Bitmap Heap Scan on work_order o  (cost=4.36..33.38 rows=10 width=4) (actual time=0.002..0.004 rows=10 loops=71)
+                      Recheck Cond: (well_id = x.well_id)
+                      Heap Blocks: exact=710
+                      Buffers: shared hit=852
+                      ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.001..0.001 rows=10 loops=71)
+                            Index Cond: (well_id = x.well_id)
+                            Buffers: shared hit=142
+                ->  Index Scan using uq_run_no on logging_run r  (cost=0.28..7.50 rows=1 width=8) (actual time=0.001..0.001 rows=1 loops=710)
+                      Index Cond: (order_id = o.order_id)
+                      Filter: ((run_status)::text = 'Принят'::text)
+                      Rows Removed by Filter: 0
+                      Buffers: shared hit=2203
+  SubPlan 2
+    ->  Limit  (cost=108.51..108.51 rows=1 width=21) (actual time=0.018..0.018 rows=1 loops=71)
+          Buffers: shared hit=3055
+          ->  Sort  (cost=108.51..108.54 rows=11 width=21) (actual time=0.017..0.017 rows=1 loops=71)
+                Sort Key: r_1.started_at DESC
+                Sort Method: top-N heapsort  Memory: 25kB
+                Buffers: shared hit=3055
+                ->  Nested Loop  (cost=4.64..108.45 rows=11 width=21) (actual time=0.003..0.015 rows=11 loops=71)
+                      Buffers: shared hit=3055
+                      ->  Bitmap Heap Scan on work_order o_1  (cost=4.36..33.38 rows=10 width=4) (actual time=0.002..0.004 rows=10 loops=71)
+                            Recheck Cond: (well_id = x.well_id)
+                            Heap Blocks: exact=710
+                            Buffers: shared hit=852
+                            ->  Bitmap Index Scan on ix_work_order_well  (cost=0.00..4.36 rows=10 width=0) (actual time=0.001..0.001 rows=10 loops=71)
+                                  Index Cond: (well_id = x.well_id)
+                                  Buffers: shared hit=142
+                      ->  Index Scan using uq_run_no on logging_run r_1  (cost=0.28..7.50 rows=1 width=25) (actual time=0.001..0.001 rows=1 loops=710)
+                            Index Cond: (order_id = o_1.order_id)
+                            Buffers: shared hit=2203
+Planning:
+  Buffers: shared hit=471
+Planning Time: 1.635 ms
+Execution Time: 13.476 ms
+
+HashAggregate  (cost=262.41..262.48 rows=7 width=34) (actual time=1.314..1.318 rows=8 loops=1)
+  Group Key: t.tool_id
+  Batches: 1  Memory Usage: 24kB
+  Buffers: shared hit=103
+  CTE bad
+    ->  Bitmap Heap Scan on logging_run r_1  (cost=12.07..68.82 rows=10 width=4) (actual time=0.029..0.079 rows=149 loops=1)
+          Recheck Cond: (to_tsvector('russian'::regconfig, qc_note) @@ '''прихват'' | ''отказ'''::tsquery)
+          Heap Blocks: exact=66
+          Buffers: shared hit=71
+          ->  Bitmap Index Scan on ix_run_qc_note_gin  (cost=0.00..12.07 rows=25 width=0) (actual time=0.021..0.021 rows=149 loops=1)
+                Index Cond: (to_tsvector('russian'::regconfig, qc_note) @@ '''прихват'' | ''отказ'''::tsquery)
+                Buffers: shared hit=5
+  ->  Hash Left Join  (cost=105.97..182.61 rows=1465 width=22) (actual time=0.478..1.148 rows=1674 loops=1)
+        Hash Cond: (r.run_id = b.run_id)
+        Buffers: shared hit=103
+        ->  Hash Join  (cost=105.64..176.73 rows=1465 width=22) (actual time=0.360..0.865 rows=1674 loops=1)
+              Hash Cond: (ta.run_id = r.run_id)
+              Buffers: shared hit=32
+              ->  Nested Loop  (cost=0.28..67.51 rows=1465 width=22) (actual time=0.016..0.289 rows=1674 loops=1)
+                    Buffers: shared hit=23
+                    ->  Seq Scan on logging_tool t  (cost=0.00..1.30 rows=7 width=18) (actual time=0.004..0.006 rows=8 loops=1)
+                          Filter: (calibration_due_date <= '2027-01-14'::date)
+                          Rows Removed by Filter: 16
+                          Buffers: shared hit=1
+                    ->  Index Only Scan using ix_assignment_tool_run on tool_assignment ta  (cost=0.28..7.37 rows=209 width=8) (actual time=0.005..0.018 rows=209 loops=8)
+                          Index Cond: (tool_id = t.tool_id)
+                          Heap Fetches: 0
+                          Buffers: shared hit=22
+              ->  Hash  (cost=73.96..73.96 rows=2512 width=4) (actual time=0.340..0.340 rows=2512 loops=1)
+                    Buckets: 4096  Batches: 1  Memory Usage: 121kB
+                    Buffers: shared hit=9
+                    ->  Index Only Scan using pk_logging_run on logging_run r  (cost=0.28..73.96 rows=2512 width=4) (actual time=0.007..0.153 rows=2512 loops=1)
+                          Heap Fetches: 0
+                          Buffers: shared hit=9
+        ->  Hash  (cost=0.20..0.20 rows=10 width=4) (actual time=0.113..0.114 rows=149 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 14kB
+              Buffers: shared hit=71
+              ->  CTE Scan on bad b  (cost=0.00..0.20 rows=10 width=4) (actual time=0.029..0.100 rows=149 loops=1)
+                    Buffers: shared hit=71
+Planning:
+  Buffers: shared hit=176
+Planning Time: 1.740 ms
+Execution Time: 1.401 ms
+
+HashAggregate  (cost=314.51..314.71 rows=20 width=83) (actual time=3.138..3.143 rows=20 loops=1)
+  Group Key: f.field_name, c.contractor_name
+  Batches: 1  Memory Usage: 24kB
+  Buffers: shared hit=147
+  ->  Hash Join  (cost=136.41..283.44 rows=2485 width=80) (actual time=0.488..2.661 rows=2485 loops=1)
+        Hash Cond: (w.field_id = f.field_id)
+        Buffers: shared hit=147
+        ->  Hash Join  (cost=135.30..270.28 rows=2485 width=58) (actual time=0.477..2.335 rows=2485 loops=1)
+              Hash Cond: (o.well_id = w.well_id)
+              Buffers: shared hit=146
+              ->  Hash Join  (cost=125.67..254.02 rows=2485 width=58) (actual time=0.425..1.958 rows=2485 loops=1)
+                    Hash Cond: (cr.contractor_id = c.contractor_id)
+                    Buffers: shared hit=142
+                    ->  Hash Join  (cost=124.58..239.50 rows=2485 width=21) (actual time=0.414..1.635 rows=2485 loops=1)
+                          Hash Cond: (o.crew_id = cr.crew_id)
+                          Buffers: shared hit=141
+                          ->  Hash Join  (cost=123.40..228.33 rows=2485 width=21) (actual time=0.406..1.279 rows=2485 loops=1)
+                                Hash Cond: (r.order_id = o.order_id)
+                                Buffers: shared hit=140
+                                ->  Seq Scan on logging_run r  (cost=0.00..98.40 rows=2485 width=17) (actual time=0.002..0.479 rows=2485 loops=1)
+                                      Filter: ((run_status)::text <> 'В работе'::text)
+                                      Rows Removed by Filter: 27
+                                      Buffers: shared hit=67
+                                ->  Hash  (cost=95.40..95.40 rows=2240 width=12) (actual time=0.399..0.400 rows=2240 loops=1)
+                                      Buckets: 4096  Batches: 1  Memory Usage: 129kB
+                                      Buffers: shared hit=73
+                                      ->  Seq Scan on work_order o  (cost=0.00..95.40 rows=2240 width=12) (actual time=0.018..0.200 rows=2240 loops=1)
+                                            Buffers: shared hit=73
+                          ->  Hash  (cost=1.08..1.08 rows=8 width=8) (actual time=0.003..0.003 rows=8 loops=1)
+                                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on crew cr  (cost=0.00..1.08 rows=8 width=8) (actual time=0.001..0.002 rows=8 loops=1)
+                                      Buffers: shared hit=1
+                    ->  Hash  (cost=1.04..1.04 rows=4 width=45) (actual time=0.004..0.004 rows=4 loops=1)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=1
+                          ->  Seq Scan on contractor c  (cost=0.00..1.04 rows=4 width=45) (actual time=0.001..0.002 rows=4 loops=1)
+                                Buffers: shared hit=1
+              ->  Hash  (cost=6.50..6.50 rows=250 width=8) (actual time=0.044..0.044 rows=250 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 18kB
+                    Buffers: shared hit=4
+                    ->  Seq Scan on well w  (cost=0.00..6.50 rows=250 width=8) (actual time=0.002..0.019 rows=250 loops=1)
+                          Buffers: shared hit=4
+        ->  Hash  (cost=1.05..1.05 rows=5 width=30) (actual time=0.007..0.007 rows=5 loops=1)
+              Buckets: 1024  Batches: 1  Memory Usage: 9kB
+              Buffers: shared hit=1
+              ->  Seq Scan on field f  (cost=0.00..1.05 rows=5 width=30) (actual time=0.004..0.005 rows=5 loops=1)
+                    Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=160
+Planning Time: 0.785 ms
+Execution Time: 3.192 ms
